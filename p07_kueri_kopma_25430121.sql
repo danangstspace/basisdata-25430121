@@ -142,3 +142,146 @@ SELECT
     qty_detail_penjualan * harga_satuan_detail_penjualan AS subtotal
 FROM detail_penjualan
 WHERE id_penjualan = 1;
+
+-- =====================================================
+-- LATIHAN E
+-- =====================================================
+
+SELECT CURRENT_USER() AS akun, NOW() AS waktu;
+-- =====================================================
+-- E1 - Nama barang kapital dan harga format Rupiah
+-- Pertanyaan:
+-- Bagaimana menampilkan nama barang dengan huruf kapital
+-- dan harga jual dalam format Rupiah?
+--
+-- Harapan sebelum menjalankan:
+-- Menghasilkan 4 baris data barang.
+-- Nama barang ditampilkan menggunakan huruf kapital.
+-- Harga ditampilkan dengan format Rupiah:
+-- PULPEN GEL 0.5  | Rp4.000
+-- BUKU TULIS 58   | Rp6.500
+-- AIR MINERAL 600 | Rp4.000
+-- ROTI COKELAT    | Rp5.000
+--
+-- Hasil nyata:
+-- 4 baris ditampilkan.
+-- PULPEN GEL 0.5  | Rp4.000
+-- BUKU TULIS 58   | Rp6.500
+-- AIR MINERAL 600 | Rp4.000
+-- ROTI COKELAT    | Rp5.000
+--
+-- Kesimpulan:
+-- Fungsi UPPER() mengubah nama barang menjadi huruf kapital.
+-- Fungsi FORMAT() mengubah harga menjadi teks dengan
+-- pemisah ribuan gaya Indonesia.
+-- Fungsi CONCAT() menggabungkan teks 'Rp' dengan hasil FORMAT().
+-- =====================================================
+
+SELECT
+    UPPER(nama_barang) AS nama_barang,
+    CONCAT('Rp', FORMAT(harga_jual_barang, 0, 'id_ID')) AS harga_rupiah
+FROM barang;
+
+
+SELECT CURRENT_USER() AS akun, NOW() AS waktu;
+-- =====================================================
+-- E2A - OR tanpa tanda kurung (salah secara semantik)
+-- Pertanyaan:
+-- Barang kategori ATK atau minuman yang stoknya kurang dari 50.
+--
+-- Harapan sebelum menjalankan:
+-- Operator AND dikerjakan lebih dahulu daripada OR.
+-- Server membaca kondisi sebagai:
+--
+-- kategori_barang = 'ATK'
+-- OR (kategori_barang = 'minuman' AND stok_barang < 50)
+--
+-- Diperkirakan menghasilkan 3 baris:
+-- ATK-001 | Pulpen Gel 0.5  | ATK     | 117
+-- ATK-002 | Buku Tulis 58   | ATK     | 78
+-- MNM-001 | Air Mineral 600 | minuman | 47
+--
+-- Hasil nyata:
+-- 3 baris ditampilkan.
+-- id_barang 1 | Pulpen Gel 0.5  | ATK     | 117
+-- id_barang 2 | Buku Tulis 58   | ATK     | 78
+-- id_barang 3 | Air Mineral 600 | minuman | 47
+--
+-- Kesimpulan:
+-- Hasil tidak sepenuhnya menjawab pertanyaan karena
+-- barang kategori ATK tetap ditampilkan meskipun stoknya
+-- tidak kurang dari 50.
+-- =====================================================
+
+SELECT
+    id_barang,
+    nama_barang,
+    kategori_barang,
+    stok_barang
+FROM barang
+WHERE kategori_barang = 'ATK'
+   OR kategori_barang = 'minuman'
+   AND stok_barang < 50;
+
+
+SELECT CURRENT_USER() AS akun, NOW() AS waktu;
+-- =====================================================
+-- E2B - OR dengan tanda kurung (versi benar)
+-- Pertanyaan:
+-- Barang kategori ATK atau minuman yang stoknya kurang dari 50.
+--
+-- Harapan sebelum menjalankan:
+-- Kondisi kategori ATK atau minuman dikelompokkan terlebih dahulu.
+-- Setelah itu, hasilnya harus memenuhi kondisi stok kurang dari 50.
+--
+-- Diperkirakan menghasilkan 1 baris:
+-- MNM-001 | Air Mineral 600 | minuman | 47
+--
+-- Hasil nyata:
+-- 1 baris ditampilkan.
+-- id_barang 3 | Air Mineral 600 | minuman | 47
+--
+-- Kesimpulan:
+-- Tanda kurung memastikan kondisi stok kurang dari 50
+-- berlaku untuk kategori ATK maupun minuman.
+-- Hasilnya sesuai dengan pertanyaan.
+-- =====================================================
+
+SELECT
+    id_barang,
+    nama_barang,
+    kategori_barang,
+    stok_barang
+FROM barang
+WHERE (kategori_barang = 'ATK'
+    OR kategori_barang = 'minuman')
+    AND stok_barang < 50;
+
+
+
+-- =====================================================
+-- ANALISIS LATIHAN E.2
+--
+-- Pada versi tanpa tanda kurung, operator AND memiliki
+-- prioritas lebih tinggi daripada OR. Karena itu, kondisi
+-- dibaca sebagai:
+--
+-- kategori_barang = 'ATK'
+-- OR (kategori_barang = 'minuman' AND stok_barang < 50)
+--
+-- Akibatnya, semua barang kategori ATK tetap ditampilkan,
+-- termasuk ATK-001 dengan stok 117 dan ATK-002 dengan stok 78.
+-- Hasilnya adalah 3 baris.
+--
+-- Pada versi dengan tanda kurung, kondisi dibaca sebagai:
+--
+-- (kategori_barang = 'ATK' OR kategori_barang = 'minuman')
+-- AND stok_barang < 50
+--
+-- Artinya, barang harus termasuk kategori ATK atau minuman
+-- sekaligus memiliki stok kurang dari 50.
+-- Hasilnya hanya MNM-001 dengan stok 47.
+--
+-- Jadi, tanda kurung diperlukan agar prioritas kondisi
+-- sesuai dengan maksud pertanyaan.
+-- =====================================================
