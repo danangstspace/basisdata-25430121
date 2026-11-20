@@ -7,7 +7,9 @@
 --           transaksi utama minimal 10 x P = 40 peminjaman
 -- Jalankan SETELAH p05_ddl_25430121.sql (tabel kosong, id mulai 1)
 -- =====================================================================
-USE perpus_121;
+-- Basis data tujuan dipilih oleh pemanggil (lihat install_uts_25430121.sql),
+-- jadi skrip ini bisa dipasang ke perpus_121 maupun perpus_121_uji.
+-- Jika dijalankan sendiri: USE perpus_121; lalu SOURCE berkas ini.
 
 -- F.1.1 Petugas (5 baris): 3 aktif + 2 nonaktif (sudah berhenti, riwayatnya tetap ada)
 INSERT INTO petugas (kode_petugas, nama_petugas, no_hp_petugas, status_petugas) VALUES

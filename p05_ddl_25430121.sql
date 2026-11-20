@@ -4,7 +4,9 @@
 -- NIM: 25430121
 -- Kelas: A
 
-USE perpus_121;
+-- Basis data tujuan dipilih oleh pemanggil (lihat install_uts_25430121.sql),
+-- jadi skrip ini bisa dipasang ke perpus_121 maupun perpus_121_uji.
+-- Jika dijalankan sendiri: USE perpus_121; lalu SOURCE berkas ini.
 
 DROP TABLE IF EXISTS denda;
 DROP TABLE IF EXISTS detail_peminjaman;
