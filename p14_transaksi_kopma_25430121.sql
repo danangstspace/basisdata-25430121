@@ -146,3 +146,75 @@ SELECT (SELECT COUNT(*) FROM penjualan WHERE no_nota_penjualan = 'PJ-2611-0903')
 --   ROLLBACK TO SAVEPOINT setelah_satu;
 --   COMMIT;
 -- ------------------------------------------------------------
+
+-- ------------------------------------------------------------
+-- E.1 bagian A: penerimaan barang batal jika status bukan 'dipesan'
+-- Uji pada id_pembelian = 1 (status sudah 'diterima').
+-- Hasil: baris_pembelian_berubah 0, dalam_transaksi 1, lalu ROLLBACK.
+-- ------------------------------------------------------------
+START TRANSACTION;
+UPDATE pembelian
+SET status_pembelian = 'diterima'
+WHERE id_pembelian = 1 AND status_pembelian = 'dipesan';
+SELECT ROW_COUNT() AS baris_pembelian_berubah, @@in_transaction AS dalam_transaksi;
+ROLLBACK;
+
+-- ------------------------------------------------------------
+-- E.1 bagian B [PERMANEN]: penerimaan barang status 'dipesan' -> 'diterima'
+-- Uji pada id_pembelian = 26 (F-2610-026). Ditulis sebagai komentar karena
+-- mengubah status menjadi 'diterima' dan menambah stok secara permanen.
+--
+--   START TRANSACTION;
+--   UPDATE pembelian
+--   SET status_pembelian = 'diterima'
+--   WHERE id_pembelian = 26 AND status_pembelian = 'dipesan';
+--   SELECT ROW_COUNT() AS baris_pembelian_berubah, @@in_transaction AS dalam_transaksi;
+--   UPDATE barang b
+--   JOIN detail_pembelian dp ON dp.id_barang = b.id_barang
+--   SET b.stok_barang = b.stok_barang + dp.qty_detail_pembelian
+--   WHERE dp.id_pembelian = 26;
+--   COMMIT;
+-- ------------------------------------------------------------
+
+-- ------------------------------------------------------------
+-- E.2 bagian A [PERMANEN]: nota tiga barang dengan batas P + 2 = 6
+-- Ditulis sebagai komentar karena menyimpan nota PJ-2611-0904 dan mengurangi
+-- stok tiga barang secara permanen (jumlah_item = 3 <= 6 -> COMMIT).
+--
+--   START TRANSACTION;
+--   INSERT INTO penjualan (no_nota_penjualan, tgl_penjualan, id_petugas, id_anggota, bayar_penjualan)
+--   VALUES ('PJ-2611-0904', '2026-11-01 13:00:00', 3, 4, 20000);
+--   SET @id := LAST_INSERT_ID();
+--   INSERT INTO detail_penjualan (id_penjualan, id_barang, qty_detail_penjualan, harga_satuan_detail_penjualan)
+--   SELECT @id, id_barang, 1, harga_jual_barang
+--   FROM barang WHERE kode_barang IN ('ATK-001', 'ATK-002', 'MNM-001');
+--   SELECT COUNT(*) AS jumlah_item,
+--          IF(COUNT(*) <= 6, 'AMAN', 'MELEBIHI BATAS') AS status_batas,
+--          @@in_transaction AS dalam_transaksi
+--   FROM detail_penjualan WHERE id_penjualan = @id;
+--   UPDATE barang b
+--   JOIN detail_penjualan d ON d.id_barang = b.id_barang
+--   SET b.stok_barang = b.stok_barang - d.qty_detail_penjualan
+--   WHERE d.id_penjualan = @id AND b.stok_barang >= d.qty_detail_penjualan;
+--   SELECT ROW_COUNT() AS baris_stok_berubah;      -- 3
+--   COMMIT;
+-- ------------------------------------------------------------
+
+-- ------------------------------------------------------------
+-- E.2 bagian B: nota melebihi batas item P + 2 = 6 dibatalkan (7 > 6)
+-- Hasil: jumlah_item 7, status_batas 'MELEBIHI BATAS', dalam_transaksi 1,
+-- setelah ROLLBACK nota_batal_masih_ada = 0.
+-- ------------------------------------------------------------
+START TRANSACTION;
+INSERT INTO penjualan (no_nota_penjualan, tgl_penjualan, id_petugas, id_anggota, bayar_penjualan)
+VALUES ('PJ-2611-0905', '2026-11-01 13:15:00', 3, 4, 50000);
+SET @id := LAST_INSERT_ID();
+INSERT INTO detail_penjualan (id_penjualan, id_barang, qty_detail_penjualan, harga_satuan_detail_penjualan)
+SELECT @id, id_barang, 1, harga_jual_barang
+FROM barang ORDER BY id_barang LIMIT 7;
+SELECT COUNT(*) AS jumlah_item,
+       IF(COUNT(*) <= 6, 'AMAN', 'MELEBIHI BATAS') AS status_batas,
+       @@in_transaction AS dalam_transaksi
+FROM detail_penjualan WHERE id_penjualan = @id;
+ROLLBACK;
+SELECT COUNT(*) AS nota_batal_masih_ada FROM penjualan WHERE no_nota_penjualan = 'PJ-2611-0905';
